@@ -1,0 +1,205 @@
+
+<form id="employmentForm" novalidate>
+  <div class="form-progress">
+    <div class="progress-track"><span id="progressBar"></span></div>
+    <div class="step-indicators">
+      <span class="active">01 Personal</span>
+      <span>02 Position</span>
+      <span>03 Education</span>
+      <span>04 Experience</span>
+      <span>05 Documents</span>
+      <span>06 Review</span>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <!-- STEP 1 -->
+    <section class="form-step active" data-step="1">
+      <h3>Personal Information</h3>
+      <p>Provide your official personal details.</p>
+
+      <div class="form-grid">
+        <label>First name *
+          <input name="firstName" required autocomplete="given-name">
+        </label>
+        <label>Surname *
+          <input name="surname" required autocomplete="family-name">
+        </label>
+        <label>Middle / Other names
+          <input name="middleNames">
+        </label>
+        <label>Gender *
+          <select name="gender" required>
+            <option value="">Select gender</option>
+            <option>Male</option>
+            <option>Female</option>
+          </select>
+        </label>
+        <label>Date of birth *
+          <input type="date" name="dateOfBirth" required>
+        </label>
+        <label>Nationality *
+          <input name="nationality" required>
+        </label>
+        <label class="full-width">Residential address *
+          <textarea name="address" rows="2" required></textarea>
+        </label>
+        <label>Primary telephone *
+          <input type="tel" name="primaryPhone" required>
+        </label>
+        <label>Alternative telephone
+          <input type="tel" name="alternativePhone">
+        </label>
+        <label class="full-width">Email address *
+          <input type="email" name="email" required autocomplete="email">
+        </label>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="form-step" data-step="2" hidden>
+      <h3>Position Applied For</h3>
+      <p>Select the position you wish to apply for.</p>
+
+      <label>Position *
+        <select name="positionId" id="positionId" required>
+          <option value="">Select a position</option>
+          <option value="ICT_DIGITAL_LEARNING_MANAGER">ICT & Digital Learning Manager</option>
+          <option value="ACADEMIC_REGISTRAR">Academic Registrar</option>
+          <option value="HOD_LEADERSHIP_SHORT_COURSES">HOD Leadership – Short Courses</option>
+          <option value="LIBRARIAN">Librarian</option>
+          <option value="ADMINISTRATIVE_SECRETARY">Administrative Secretary</option>
+          <option value="OFFICE_MESSENGER">Office Messenger</option>
+        </select>
+      </label>
+
+      <label>Relevant years of experience *
+        <input type="number" name="yearsExperience" min="0" max="60" required>
+      </label>
+
+      <label>Why are you interested in this position? *
+        <textarea name="motivation" rows="5" required></textarea>
+      </label>
+
+      <label>Relevant skills and competencies *
+        <textarea name="skills" rows="4" required></textarea>
+      </label>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="form-step" data-step="3" hidden>
+      <h3>Academic Qualifications</h3>
+      <p>Provide your education history, beginning with O-level or its equivalent.</p>
+
+      <div id="qualificationRows"></div>
+      <button type="button" class="secondary-button" id="addQualification">
+        + Add qualification
+      </button>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="form-step" data-step="4" hidden>
+      <h3>Employment History</h3>
+      <p>List your relevant previous and current work experience.</p>
+
+      <div id="experienceRows"></div>
+      <button type="button" class="secondary-button" id="addExperience">
+        + Add work experience
+      </button>
+    </section>
+
+    <!-- STEP 5 -->
+    <section class="form-step" data-step="5" hidden>
+      <h3>Supporting Documents & Referees</h3>
+      <p>Upload the documents required to support your application.</p>
+
+      <div class="form-grid">
+        <label>Curriculum Vitae *
+          <input type="file" name="cv" accept=".pdf,.doc,.docx" required>
+        </label>
+        <label>Cover letter *
+          <input type="file" name="coverLetter" accept=".pdf,.doc,.docx" required>
+        </label>
+        <label>National ID / Passport
+          <input type="file" name="identityDocument" accept=".pdf,.jpg,.jpeg,.png">
+        </label>
+        <label>Academic certificates
+          <input type="file" name="academicCertificates" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" multiple>
+        </label>
+        <label>Other supporting documents
+          <input type="file" name="otherDocuments" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" multiple>
+        </label>
+      </div>
+
+      <div class="referee-section">
+        <h4>Referee 1</h4>
+        <div class="form-grid">
+          <label>Full name *
+            <input name="referee1Name" required>
+          </label>
+          <label>Relationship *
+            <input name="referee1Relationship" required>
+          </label>
+          <label>Telephone *
+            <input type="tel" name="referee1Phone" required>
+          </label>
+          <label>Email *
+            <input type="email" name="referee1Email" required>
+          </label>
+        </div>
+      </div>
+
+      <div class="referee-section">
+        <h4>Referee 2</h4>
+        <div class="form-grid">
+          <label>Full name *
+            <input name="referee2Name" required>
+          </label>
+          <label>Relationship *
+            <input name="referee2Relationship" required>
+          </label>
+          <label>Telephone *
+            <input type="tel" name="referee2Phone" required>
+          </label>
+          <label>Email *
+            <input type="email" name="referee2Email" required>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 6 -->
+    <section class="form-step" data-step="6" hidden>
+      <h3>Declaration & Review</h3>
+      <p>Please review your information before submitting.</p>
+
+      <div id="applicationReview"></div>
+
+      <label class="declaration">
+        <input type="checkbox" name="declaration" required>
+        I declare that the information provided in this application is
+        accurate and complete to the best of my knowledge. *
+      </label>
+
+      <p class="privacy-note">
+        Submission of an application does not guarantee employment.
+        Applications will be reviewed by the authorised recruitment team.
+      </p>
+    </section>
+
+    <div id="formMessage" role="status" aria-live="polite"></div>
+
+    <div class="form-navigation">
+      <button type="button" id="previousStep" class="secondary-button" hidden>
+        Previous
+      </button>
+      <span></span>
+      <button type="button" id="nextStep" class="primary-button">
+        Continue
+      </button>
+      <button type="submit" id="submitApplication" class="primary-button" hidden>
+        Submit application
+      </button>
+    </div>
+  </div>
+</form>

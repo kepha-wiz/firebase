@@ -61,7 +61,7 @@
             </select>
           </div>
           <input type="hidden" name="dateOfBirth" id="dateOfBirthHidden">
-          <small class="dob-hint">Please select your day, month, and year of birth.</small>
+          <small class="dob-hint">Please select your day, month, and year of birth. You must be at least 18.</small>
         </label>
 
         <label>Nationality *
@@ -126,7 +126,8 @@
     <!-- STEP 4 -->
     <section class="form-step" data-step="4" hidden>
       <h3>Employment History</h3>
-      <p>List your relevant previous and current work experience.</p>
+      <p>List your relevant previous and current work experience.
+        If you have no work experience yet, use "Remove experience" below and continue.</p>
 
       <div id="experienceRows"></div>
       <button type="button" class="secondary-button" id="addExperience">
@@ -142,10 +143,10 @@
 
       <div class="form-grid">
         <label>Curriculum Vitae *
-          <input type="file" name="cv" accept=".pdf,.doc,.docx" required>
+          <input type="file" name="cv" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required>
         </label>
         <label>Cover letter *
-          <input type="file" name="coverLetter" accept=".pdf,.doc,.docx" required>
+          <input type="file" name="coverLetter" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required>
         </label>
         <label>Academic certificates *
           <input type="file" name="academicCertificates" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" multiple required>

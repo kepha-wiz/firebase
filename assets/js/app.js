@@ -54,7 +54,7 @@
     'personal.firstName': { step: 1, input: 'firstName', label: 'First name' },
     'personal.surname': { step: 1, input: 'surname', label: 'Surname' },
     'personal.gender': { step: 1, input: 'gender', label: 'Gender' },
-    'personal.dateOfBirth': { step: 1, input: 'dateOfBirth', label: 'Date of birth' },
+    'personal.dateOfBirth': { step: 1, input: 'dobDay', label: 'Date of birth' },
     'personal.nationality': { step: 1, input: 'nationality', label: 'Nationality' },
     'personal.primaryTelephone': { step: 1, input: 'primaryPhone', label: 'Primary telephone' },
     'personal.emailAddress': { step: 1, input: 'email', label: 'Email address' },

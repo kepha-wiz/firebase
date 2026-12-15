@@ -7,49 +7,30 @@
   let currentStep = 1;
   const totalSteps = 6;
 
-  // One token per page load: a retry after a network failure reuses it,
-  // so the server returns the original result instead of a duplicate.
   let submitting = false;
   const submissionToken = (window.crypto && crypto.randomUUID)
     ? crypto.randomUUID()
     : `tok-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-  // --------------------------------------------------
-  // CONFIGURATION
-  // --------------------------------------------------
-
-  // Positions that need a driving permit upload. Keep in step with
-  // requiresDrivingPermit in the server's POSITIONS configuration.
   const DRIVING_PERMIT_POSITIONS = ['OFFICE_MESSENGER'];
 
-  // Client-side limits. The server enforces its own FILE_RULES too.
   const FILE_LIMITS = {
     maxFileBytes: 5 * 1024 * 1024,
     maxTotalBytes: 15 * 1024 * 1024,
     allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx']
   };
 
-  // File input name -> server document type.
   const UPLOAD_FIELDS = [
-    { input: 'cv', type: 'cv', multiple: false,
-      label: 'Curriculum Vitae' },
-    { input: 'coverLetter', type: 'application_letter', multiple: false,
-      label: 'Cover letter' },
-    { input: 'academicCertificates', type: 'academic_certificates',
-      multiple: true, label: 'Academic certificates' },
-    { input: 'academicTranscripts', type: 'academic_transcripts',
-      multiple: true, label: 'Academic transcripts' },
-    { input: 'identityDocument', type: 'national_id', multiple: false,
-      label: 'National ID / Passport' },
-    { input: 'otherDocuments', type: 'other_documents', multiple: true,
-      label: 'Other supporting documents' },
-    { input: 'drivingPermitFront', type: 'driving_permit_front',
-      multiple: false, label: 'Driving permit (front)' },
-    { input: 'drivingPermitBack', type: 'driving_permit_back',
-      multiple: false, label: 'Driving permit (back)' }
+    { input: 'cv', type: 'cv', multiple: false, label: 'Curriculum Vitae' },
+    { input: 'coverLetter', type: 'application_letter', multiple: false, label: 'Cover letter' },
+    { input: 'academicCertificates', type: 'academic_certificates', multiple: true, label: 'Academic certificates' },
+    { input: 'academicTranscripts', type: 'academic_transcripts', multiple: true, label: 'Academic transcripts' },
+    { input: 'identityDocument', type: 'national_id', multiple: false, label: 'National ID / Passport' },
+    { input: 'otherDocuments', type: 'other_documents', multiple: true, label: 'Other supporting documents' },
+    { input: 'drivingPermitFront', type: 'driving_permit_front', multiple: false, label: 'Driving permit (front)' },
+    { input: 'drivingPermitBack', type: 'driving_permit_back', multiple: false, label: 'Driving permit (back)' }
   ];
 
-  // Server field-error key -> where the applicant should fix it.
   const ERROR_FIELDS = {
     'personal.firstName': { step: 1, input: 'firstName', label: 'First name' },
     'personal.surname': { step: 1, input: 'surname', label: 'Surname' },
@@ -73,18 +54,95 @@
 
   [0, 1].forEach(index => {
     const n = index + 1;
-    ERROR_FIELDS[`referees.${index}.name`] =
-      { step: 5, input: `referee${n}Name`, label: `Referee ${n} name` };
-    ERROR_FIELDS[`referees.${index}.telephone`] =
-      { step: 5, input: `referee${n}Phone`, label: `Referee ${n} telephone` };
-    ERROR_FIELDS[`referees.${index}.email`] =
-      { step: 5, input: `referee${n}Email`, label: `Referee ${n} email` };
+    ERROR_FIELDS[`referees.${index}.name`] = { step: 5, input: `referee${n}Name`, label: `Referee ${n} name` };
+    ERROR_FIELDS[`referees.${index}.telephone`] = { step: 5, input: `referee${n}Phone`, label: `Referee ${n} telephone` };
+    ERROR_FIELDS[`referees.${index}.email`] = { step: 5, input: `referee${n}Email`, label: `Referee ${n} email` };
   });
+
+  // --------------------------------------------------
+  // DATE OF BIRTH DROPDOWNS
+  // --------------------------------------------------
+  function initialiseDateOfBirth() {
+    const daySelect = document.getElementById('dobDay');
+    const monthSelect = document.getElementById('dobMonth');
+    const yearSelect = document.getElementById('dobYear');
+    const hiddenInput = document.getElementById('dateOfBirthHidden');
+
+    if (!daySelect || !monthSelect || !yearSelect || !hiddenInput) return;
+
+    // Populate days 1-31
+    for (let i = 1; i <= 31; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i).padStart(2, '0');
+      opt.textContent = i;
+      daySelect.appendChild(opt);
+    }
+
+    // Populate years (1950 to current year - 18)
+    const currentYear = new Date().getFullYear();
+    for (let i = currentYear - 18; i >= 1950; i--) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = i;
+      yearSelect.appendChild(opt);
+    }
+
+    // Sync visible selects to hidden input
+    function updateHiddenDate() {
+      const d = daySelect.value;
+      const m = monthSelect.value;
+      const y = yearSelect.value;
+      if (d && m && y) {
+        hiddenInput.value = y + '-' + m + '-' + d;
+      } else {
+        hiddenInput.value = '';
+      }
+    }
+
+    daySelect.addEventListener('change', updateHiddenDate);
+    monthSelect.addEventListener('change', updateHiddenDate);
+    yearSelect.addEventListener('change', updateHiddenDate);
+  }
+
+  // --------------------------------------------------
+  // POSITION CARD APPLY BUTTONS
+  // --------------------------------------------------
+  function bindPositionCardButtons() {
+    document.querySelectorAll('.advert-card-apply').forEach(button => {
+      button.addEventListener('click', () => {
+        const positionValue = button.dataset.position;
+        
+        // Scroll to application form
+        const applicationSection = document.getElementById('application');
+        if (applicationSection) {
+          applicationSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Wait for form to load, then pre-select position
+        const checkAndSelect = setInterval(() => {
+          const positionSelect = document.getElementById('positionId');
+          if (positionSelect) {
+            positionSelect.value = positionValue;
+            positionSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            clearInterval(checkAndSelect);
+            
+            // Navigate to step 2 (Position)
+            setTimeout(() => {
+              currentStep = 2;
+              showStep(2);
+            }, 500);
+          }
+        }, 100);
+
+        // Stop checking after 5 seconds
+        setTimeout(() => clearInterval(checkAndSelect), 5000);
+      });
+    });
+  }
 
   // --------------------------------------------------
   // INITIALISATION
   // --------------------------------------------------
-
   async function initialise() {
     try {
       if (!root) throw new Error('Application container not found.');
@@ -101,12 +159,14 @@
         throw new Error('Application form markup is missing.');
       }
 
+      // Initialise DOB dropdowns after form is loaded
+      initialiseDateOfBirth();
+
       bindNavigation(form);
       bindRepeaters();
       bindPositionRules(form);
       showStep(1);
 
-      // Check backend independently of form loading.
       checkBackend();
 
     } catch (error) {
@@ -116,8 +176,7 @@
         <div class="loading-state">
           <strong>Application form unavailable.</strong>
           <p>${escapeHtml(error.message)}</p>
-          <button type="button" class="secondary-button"
-            onclick="location.reload()">Retry</button>
+          <button type="button" class="secondary-button" onclick="location.reload()">Retry</button>
         </div>`;
     }
   }
@@ -125,7 +184,6 @@
   // --------------------------------------------------
   // BACKEND CONNECTION
   // --------------------------------------------------
-
   async function checkBackend() {
     const status = document.getElementById('backendStatus');
 
@@ -134,8 +192,7 @@
       return;
     }
 
-    if (!window.USFC_API ||
-        typeof window.USFC_API.healthCheck !== 'function') {
+    if (!window.USFC_API || typeof window.USFC_API.healthCheck !== 'function') {
       setBackendStatus(status, 'offline', 'API connector not loaded');
       return;
     }
@@ -153,9 +210,7 @@
 
     } catch (error) {
       console.error('USFC backend connection:', error);
-
-      setBackendStatus(status, 'offline',
-        'Unable to connect to application server');
+      setBackendStatus(status, 'offline', 'Unable to connect to application server');
     }
   }
 
@@ -175,32 +230,27 @@
   // --------------------------------------------------
   // FORM NAVIGATION AND SUBMISSION
   // --------------------------------------------------
-
   function bindNavigation(form) {
-    document.getElementById('nextStep')
-      .addEventListener('click', () => {
+    document.getElementById('nextStep').addEventListener('click', () => {
+      if (!validateStep(currentStep)) return;
 
-        if (!validateStep(currentStep)) return;
+      if (currentStep < totalSteps) {
+        currentStep++;
 
-        if (currentStep < totalSteps) {
-          currentStep++;
-
-          if (currentStep === 6) {
-            buildReview(form);
-          }
-
-          showStep(currentStep);
+        if (currentStep === 6) {
+          buildReview(form);
         }
-      });
 
-    document.getElementById('previousStep')
-      .addEventListener('click', () => {
+        showStep(currentStep);
+      }
+    });
 
-        if (currentStep > 1) {
-          currentStep--;
-          showStep(currentStep);
-        }
-      });
+    document.getElementById('previousStep').addEventListener('click', () => {
+      if (currentStep > 1) {
+        currentStep--;
+        showStep(currentStep);
+      }
+    });
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -215,8 +265,7 @@
       button.disabled = true;
       button.textContent = 'Submitting...';
       showMessage(
-        'Submitting your application. Uploading documents can take a ' +
-        'minute. Please do not close this page.',
+        'Submitting your application. Uploading documents can take a minute. Please do not close this page.',
         'info'
       );
 
@@ -233,7 +282,6 @@
           'success'
         );
 
-        // Leave `submitting` true so no further submits are possible.
         button.hidden = true;
         document.getElementById('previousStep').hidden = true;
 
@@ -244,14 +292,10 @@
         button.textContent = originalLabel;
         submitting = false;
 
-        if (error.fieldErrors &&
-            Object.keys(error.fieldErrors).length) {
+        if (error.fieldErrors && Object.keys(error.fieldErrors).length) {
           showServerErrors(error.fieldErrors);
         } else {
-          showMessage(
-            error.message || 'Submission failed. Please try again.',
-            'error'
-          );
+          showMessage(error.message || 'Submission failed. Please try again.', 'error');
         }
       }
     });
@@ -262,7 +306,6 @@
 
     document.querySelectorAll('.form-step').forEach(section => {
       const active = Number(section.dataset.step) === step;
-
       section.hidden = !active;
       section.classList.toggle('active', active);
     });
@@ -273,16 +316,14 @@
       progress.style.width = `${(step / totalSteps) * 100}%`;
     }
 
-    document.querySelectorAll('.step-indicators span')
-      .forEach((item, index) => {
-        item.classList.toggle('active', index + 1 === step);
-        item.classList.toggle('completed', index + 1 < step);
-      });
+    document.querySelectorAll('.step-indicators span').forEach((item, index) => {
+      item.classList.toggle('active', index + 1 === step);
+      item.classList.toggle('completed', index + 1 < step);
+    });
 
     document.getElementById('previousStep').hidden = step === 1;
     document.getElementById('nextStep').hidden = step === totalSteps;
-    document.getElementById('submitApplication').hidden =
-      step !== totalSteps;
+    document.getElementById('submitApplication').hidden = step !== totalSteps;
 
     const message = document.getElementById('formMessage');
     message.textContent = '';
@@ -291,8 +332,6 @@
     root.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // Shows the server's validation errors and moves the applicant to
-  // the step that contains the first problem.
   function showServerErrors(fieldErrors) {
     const lines = [];
     let first = null;
@@ -308,15 +347,12 @@
     if (first) {
       showStep(first.step);
 
-      const field = document.querySelector(
-        `[name="${first.input}"]`
-      );
+      const field = document.querySelector(`[name="${first.input}"]`);
       if (field && !field.disabled) field.focus();
     }
 
     showMessage(
-      'Please correct the following and submit again. ' +
-      lines.join(' | '),
+      'Please correct the following and submit again. ' + lines.join(' | '),
       'error'
     );
   }
@@ -324,7 +360,6 @@
   // --------------------------------------------------
   // POSITION RULES (driving permit)
   // --------------------------------------------------
-
   function bindPositionRules(form) {
     const select = form.elements.positionId;
     const group = document.getElementById('drivingPermitGroup');
@@ -332,8 +367,7 @@
     if (!select || !group) return;
 
     const apply = () => {
-      const needsPermit =
-        DRIVING_PERMIT_POSITIONS.includes(select.value);
+      const needsPermit = DRIVING_PERMIT_POSITIONS.includes(select.value);
 
       group.style.display = needsPermit ? '' : 'none';
 
@@ -351,17 +385,12 @@
   // --------------------------------------------------
   // VALIDATION
   // --------------------------------------------------
-
   function validateStep(step) {
-    const section = document.querySelector(
-      `.form-step[data-step="${step}"]`
-    );
+    const section = document.querySelector(`.form-step[data-step="${step}"]`);
 
     if (!section) return false;
 
-    const fields = [
-      ...section.querySelectorAll('input, select, textarea')
-    ];
+    const fields = [...section.querySelectorAll('input, select, textarea')];
 
     for (const field of fields) {
       if (field.disabled || field.type === 'hidden') continue;
@@ -374,9 +403,7 @@
     }
 
     if (step === 3) {
-      const rows = document.querySelectorAll(
-        '#qualificationRows .repeat-row'
-      );
+      const rows = document.querySelectorAll('#qualificationRows .repeat-row');
 
       if (!rows.length) {
         showMessage('Add at least one academic qualification.', 'error');
@@ -408,11 +435,9 @@
       if (!input || input.disabled) continue;
 
       for (const file of input.files) {
-        if (!FILE_LIMITS.allowedExtensions.includes(
-              fileExtension(file.name))) {
+        if (!FILE_LIMITS.allowedExtensions.includes(fileExtension(file.name))) {
           showMessage(
-            `${spec.label}: "${file.name}" is not an allowed file type. ` +
-            'Use PDF, JPG, PNG, DOC or DOCX.',
+            `${spec.label}: "${file.name}" is not an allowed file type. Use PDF, JPG, PNG, DOC or DOCX.`,
             'error'
           );
           input.focus();
@@ -420,17 +445,14 @@
         }
 
         if (file.size === 0) {
-          showMessage(
-            `${spec.label}: "${file.name}" is empty.`, 'error'
-          );
+          showMessage(`${spec.label}: "${file.name}" is empty.`, 'error');
           input.focus();
           return false;
         }
 
         if (file.size > FILE_LIMITS.maxFileBytes) {
           showMessage(
-            `${spec.label}: "${file.name}" is ${formatMegabytes(file.size)}. ` +
-            `The maximum is ${formatMegabytes(FILE_LIMITS.maxFileBytes)} per file.`,
+            `${spec.label}: "${file.name}" is ${formatMegabytes(file.size)}. The maximum is ${formatMegabytes(FILE_LIMITS.maxFileBytes)} per file.`,
             'error'
           );
           input.focus();
@@ -443,9 +465,7 @@
 
     if (total > FILE_LIMITS.maxTotalBytes) {
       showMessage(
-        `Your files total ${formatMegabytes(total)}. ` +
-        `The maximum for all files together is ` +
-        `${formatMegabytes(FILE_LIMITS.maxTotalBytes)}.`,
+        `Your files total ${formatMegabytes(total)}. The maximum for all files together is ${formatMegabytes(FILE_LIMITS.maxTotalBytes)}.`,
         'error'
       );
       return false;
@@ -457,13 +477,9 @@
   // --------------------------------------------------
   // REPEATABLE QUALIFICATIONS AND EXPERIENCE
   // --------------------------------------------------
-
   function bindRepeaters() {
-    document.getElementById('addQualification')
-      .addEventListener('click', addQualification);
-
-    document.getElementById('addExperience')
-      .addEventListener('click', addExperience);
+    document.getElementById('addQualification').addEventListener('click', addQualification);
+    document.getElementById('addExperience').addEventListener('click', addExperience);
 
     addQualification();
     addExperience();
@@ -482,7 +498,6 @@
 
     row.innerHTML = `
       <div class="form-grid">
-
         <label>Education level *
           <select name="educationLevel[]" required>
             <option value="">Select level</option>
@@ -497,38 +512,26 @@
             <option>Other</option>
           </select>
         </label>
-
         <label>Institution *
           <input name="institution[]" required>
         </label>
-
         <label>Award / Qualification *
           <input name="award[]" required>
         </label>
-
         <label>CGPA
           <input name="cgpa[]" maxlength="30">
         </label>
-
         <label>Class / Grade
           <input name="grade[]" maxlength="50">
         </label>
-
         <label>Year completed *
-          <input name="completionYear[]"
-            type="number" min="1950" max="2100" required>
+          <input name="completionYear[]" type="number" min="1950" max="2100" required>
         </label>
-
       </div>
-
-      <button type="button" class="remove-row">
-        Remove qualification
-      </button>
+      <button type="button" class="remove-row">Remove qualification</button>
     `;
 
-    row.querySelector('.remove-row')
-      .addEventListener('click', () => row.remove());
-
+    row.querySelector('.remove-row').addEventListener('click', () => row.remove());
     container.appendChild(row);
   }
 
@@ -545,77 +548,52 @@
 
     row.innerHTML = `
       <div class="form-grid">
-
         <label>Organisation *
           <input name="organisation[]" required>
         </label>
-
         <label>Job title *
           <input name="jobTitle[]" required>
         </label>
-
         <label>Start date *
-          <input name="workStart[]"
-            placeholder="e.g. Jan 2022" required>
+          <input name="workStart[]" placeholder="e.g. Jan 2022" required>
         </label>
-
         <label>End date
-          <input name="workEnd[]"
-            placeholder="e.g. Dec 2024 or Present">
+          <input name="workEnd[]" placeholder="e.g. Dec 2024 or Present">
         </label>
-
         <label class="full-width">
           Responsibilities
           <textarea name="responsibilities[]" rows="3"></textarea>
         </label>
-
       </div>
-
-      <button type="button" class="remove-row">
-        Remove experience
-      </button>
+      <button type="button" class="remove-row">Remove experience</button>
     `;
 
-    row.querySelector('.remove-row')
-      .addEventListener('click', () => row.remove());
-
+    row.querySelector('.remove-row').addEventListener('click', () => row.remove());
     container.appendChild(row);
   }
 
   // --------------------------------------------------
   // APPLICATION REVIEW
   // --------------------------------------------------
-
   function buildReview(form) {
     const data = new FormData(form);
 
     const select = form.elements.positionId;
-    const positionLabel =
-      select && select.selectedOptions[0]
-        ? select.selectedOptions[0].text
-        : '';
+    const positionLabel = select && select.selectedOptions[0] ? select.selectedOptions[0].text : '';
 
-    const fullName = [
-      data.get('firstName'),
-      data.get('middleNames'),
-      data.get('surname')
-    ].filter(Boolean).join(' ');
+    const fullName = [data.get('firstName'), data.get('middleNames'), data.get('surname')]
+      .filter(Boolean).join(' ');
 
     const referees = [data.get('referee1Name'), data.get('referee2Name')]
       .filter(Boolean).join('; ');
 
-    const qualificationCount = document.querySelectorAll(
-      '#qualificationRows .repeat-row').length;
-    const experienceCount = document.querySelectorAll(
-      '#experienceRows .repeat-row').length;
+    const qualificationCount = document.querySelectorAll('#qualificationRows .repeat-row').length;
+    const experienceCount = document.querySelectorAll('#experienceRows .repeat-row').length;
 
     const documents = UPLOAD_FIELDS
       .map(spec => {
-        const input = document.querySelector(
-          `input[name="${spec.input}"]`);
-
+        const input = document.querySelector(`input[name="${spec.input}"]`);
         if (!input || input.disabled || !input.files.length) return '';
-
         const names = [...input.files].map(f => f.name).join(', ');
         return `${spec.label}: ${names}`;
       })
@@ -647,26 +625,20 @@
 
   // --------------------------------------------------
   // SUBMISSION PAYLOAD
-  // Matches submitEmploymentApplication() on the server.
   // --------------------------------------------------
-
   function fieldValue(form, name) {
     const element = form.elements[name];
     return element ? String(element.value || '').trim() : '';
   }
 
-  // Reads every .repeat-row inside a container into an array of
-  // objects keyed by the input names (without the trailing []).
   function collectRows(containerId) {
     return [...document.querySelectorAll(`#${containerId} .repeat-row`)]
       .map(row => {
         const item = {};
-
         row.querySelectorAll('input, select, textarea').forEach(field => {
           if (!field.name) return;
           item[field.name.replace(/\[\]$/, '')] = field.value.trim();
         });
-
         return item;
       });
   }
@@ -678,7 +650,6 @@
       reader.onload = () => {
         const result = String(reader.result || '');
         const base64 = result.slice(result.indexOf(',') + 1);
-
         resolve({
           name: file.name,
           mimeType: file.type || 'application/octet-stream',
@@ -686,9 +657,7 @@
         });
       };
 
-      reader.onerror = () =>
-        reject(new Error(`Could not read the file "${file.name}".`));
-
+      reader.onerror = () => reject(new Error(`Could not read the file "${file.name}".`));
       reader.readAsDataURL(file);
     });
   }
@@ -698,13 +667,9 @@
 
     for (const spec of UPLOAD_FIELDS) {
       const input = document.querySelector(`input[name="${spec.input}"]`);
-
       if (!input || input.disabled || !input.files.length) continue;
 
-      const files = await Promise.all(
-        [...input.files].map(readFileAsBase64)
-      );
-
+      const files = await Promise.all([...input.files].map(readFileAsBase64));
       uploads[spec.type] = spec.multiple ? files : files[0];
     }
 
@@ -713,10 +678,7 @@
 
   async function buildPayload(form) {
     const select = form.elements.positionId;
-    const positionTitle =
-      select && select.selectedOptions[0]
-        ? select.selectedOptions[0].text
-        : '';
+    const positionTitle = select && select.selectedOptions[0] ? select.selectedOptions[0].text : '';
 
     const years = Number(fieldValue(form, 'yearsExperience'));
 
@@ -729,7 +691,6 @@
 
     return {
       submissionToken,
-
       personal: {
         firstName: fieldValue(form, 'firstName'),
         surname: fieldValue(form, 'surname'),
@@ -742,28 +703,20 @@
         alternativeTelephone: fieldValue(form, 'alternativePhone'),
         emailAddress: fieldValue(form, 'email')
       },
-
       position: {
         id: fieldValue(form, 'positionId'),
         title: positionTitle
       },
-
       experienceRange: `${years} year${years === 1 ? '' : 's'}`,
-
-      // Collected on the form; stored only once the server maps them.
       motivation: fieldValue(form, 'motivation'),
       skills: fieldValue(form, 'skills'),
-
       qualifications: collectRows('qualificationRows'),
       workExperience: collectRows('experienceRows'),
       referees,
-
       uploads: await collectUploads(),
-
       declaration: {
         name: fieldValue(form, 'declarationName'),
-        confirmed: Boolean(form.elements.declaration &&
-                           form.elements.declaration.checked)
+        confirmed: Boolean(form.elements.declaration && form.elements.declaration.checked)
       }
     };
   }
@@ -771,29 +724,22 @@
   // --------------------------------------------------
   // MESSAGE HANDLING
   // --------------------------------------------------
-
   function showMessage(message, type) {
     const element = document.getElementById('formMessage');
-
     element.textContent = message;
     element.className = `form-message ${type}`;
   }
 
-  // --------------------------------------------------
-  // HTML ESCAPING
-  // --------------------------------------------------
-
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, character => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#039;'
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
     })[character]);
   }
 
-  // Start application
+  // --------------------------------------------------
+  // START
+  // --------------------------------------------------
   initialise();
+  bindPositionCardButtons();
 
 })();

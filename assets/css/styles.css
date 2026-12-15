@@ -1,0 +1,220 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --navy: #14264a;
+  --navy-light: #1f3a5f;
+  --gold: #d8ad57;
+  --gold-light: #f5e8c8;
+  --white: #fff;
+  --background: #f7f8fb;
+  --text: #263247;
+  --muted: #718096;
+  --border: #e3e7ee;
+  --radius: 12px;
+  --shadow: 0 12px 35px rgba(20, 38, 74, .08);
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  line-height: 1.65;
+}
+
+a { text-decoration: none; }
+
+.container {
+  width: min(1120px, calc(100% - 40px));
+  margin: auto;
+}
+
+.site-header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  min-height: 86px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: var(--navy);
+}
+
+.brand-mark {
+  width: 51px;
+  height: 51px;
+  display: grid;
+  place-items: center;
+  background: var(--navy);
+  color: var(--gold);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 20px;
+  font-weight: 700;
+  border-radius: 8px;
+}
+
+.brand-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.brand-name small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 11px;
+}
+
+.header-label {
+  color: var(--navy-light);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hero {
+  background:
+    linear-gradient(110deg, rgba(12, 29, 59, .97), rgba(31, 58, 95, .90)),
+    radial-gradient(circle at 85% 20%, #526b91, transparent 50%);
+  color: white;
+  padding: 105px 0 112px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  border: 1px solid rgba(245, 198, 107, .2);
+  border-radius: 50%;
+  right: -100px;
+  top: -150px;
+  box-shadow: 0 0 0 45px rgba(245, 198, 107, .035),
+              0 0 0 90px rgba(245, 198, 107, .025);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 1120px;
+}
+
+.eyebrow {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  font-weight: 700;
+}
+
+.hero h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(48px, 7vw, 76px);
+  line-height: 1.05;
+  font-weight: 600;
+  margin: 20px 0;
+}
+
+.hero h1 span { color: var(--gold); }
+
+.hero-description {
+  max-width: 590px;
+  color: #d7deea;
+  font-size: 15px;
+  margin-bottom: 32px;
+}
+
+.primary-button {
+  display: inline-block;
+  padding: 14px 25px;
+  border-radius: 6px;
+  background: var(--gold);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 13px;
+  transition: .2s ease;
+}
+
+.primary-button:hover {
+  background: #edc875;
+  transform: translateY(-2px);
+}
+
+.application-section {
+  padding-top: 75px;
+  padding-bottom: 90px;
+}
+
+.section-heading {
+  text-align: center;
+  margin-bottom: 42px;
+}
+
+.section-heading .eyebrow { color: #a47c31; }
+
+.section-heading h2 {
+  color: var(--navy);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(35px, 5vw, 48px);
+  line-height: 1.1;
+  margin: 10px 0;
+}
+
+.section-heading p:last-child {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.loading-state {
+  padding: 50px 20px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--muted);
+}
+
+.site-footer {
+  background: #101f3b;
+  color: #dce3ed;
+  padding: 40px 0;
+  text-align: center;
+  font-size: 13px;
+}
+
+.site-footer p { color: #aebbd0; }
+
+.site-footer small {
+  display: block;
+  margin-top: 22px;
+  color: #8e9bb0;
+}
+
+@media (max-width: 650px) {
+  .header-inner { min-height: 75px; }
+  .header-label { display: none; }
+  .hero { padding: 75px 0 85px; }
+  .application-section { padding-top: 55px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}

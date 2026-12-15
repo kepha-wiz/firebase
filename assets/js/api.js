@@ -1,18 +1,15 @@
-
 (() => {
   'use strict';
 
   const API_URL =
-    'https://usfc-employment-api.kephacheps55.workers.dev/';
+    'https://script.google.com/macros/s/AKfycby06esrmx4p5yIDSK3_L9kMazdCuQmN_AoFXCV6AdGQ7CcLZ7x-Et_Dsm8R-dAv0azroA/exec';
 
   async function postRequest(body) {
     const response = await fetch(API_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8'
-      },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(body),
-      cache: 'no-store'
+      redirect: 'follow'
     });
 
     if (!response.ok) {
@@ -30,16 +27,10 @@
 
   async function healthCheck() {
     try {
-      return await postRequest({
-        action: 'health'
-      });
+      return await postRequest({ action: 'health' });
     } catch (error) {
       console.error('USFC health check:', error);
-
-      return {
-        success: false,
-        message: error.message
-      };
+      return { success: false, message: error.message };
     }
   }
 
@@ -50,10 +41,7 @@
     });
 
     if (!result.success) {
-      const error = new Error(
-        result.message || 'Application submission failed.'
-      );
-
+      const error = new Error(result.message || 'Application submission failed.');
       error.code = result.code || 'SUBMISSION_FAILED';
       throw error;
     }
@@ -61,9 +49,5 @@
     return result;
   }
 
-  window.USFC_API = {
-    healthCheck,
-    submitApplication
-  };
-
+  window.USFC_API = { healthCheck, submitApplication };
 })();

@@ -41,10 +41,14 @@
     'personal.emailAddress': { step: 1, input: 'email', label: 'Email address' },
     'position.id': { step: 2, input: 'positionId', label: 'Position' },
     'experienceRange': { step: 2, input: 'yearsExperience', label: 'Years of experience' },
+    'qualifications': { step: 3, input: 'educationLevel[]', label: 'Qualifications' },
+    'workExperience': { step: 4, input: 'organisation[]', label: 'Work experience' },
     'uploads.cv': { step: 5, input: 'cv', label: 'Curriculum Vitae' },
     'uploads.application_letter': { step: 5, input: 'coverLetter', label: 'Cover letter' },
     'uploads.academic_certificates': { step: 5, input: 'academicCertificates', label: 'Academic certificates' },
     'uploads.academic_transcripts': { step: 5, input: 'academicTranscripts', label: 'Academic transcripts' },
+    'uploads.national_id': { step: 5, input: 'identityDocument', label: 'National ID / Passport' },
+    'uploads.other_documents': { step: 5, input: 'otherDocuments', label: 'Other supporting documents' },
     'uploads.driving_permit_front': { step: 5, input: 'drivingPermitFront', label: 'Driving permit (front)' },
     'uploads.driving_permit_back': { step: 5, input: 'drivingPermitBack', label: 'Driving permit (back)' },
     'referees': { step: 5, input: 'referee1Name', label: 'Referees' },
@@ -104,6 +108,34 @@
     yearSelect.addEventListener('change', updateHiddenDate);
   }
 
+  // Rejects impossible dates (e.g. 31 Feb) and applicants under 18.
+  function validateDateOfBirth() {
+    const hidden = document.getElementById('dateOfBirthHidden');
+    if (!hidden) return true;
+
+    const [y, m, d] = hidden.value.split('-').map(Number);
+    const dob = new Date(y, m - 1, d);
+
+    const real = dob.getFullYear() === y && dob.getMonth() === m - 1 && dob.getDate() === d;
+    if (!real) {
+      showMessage('Please enter a valid date of birth.', 'error');
+      const day = document.getElementById('dobDay');
+      if (day) day.focus();
+      return false;
+    }
+
+    const cutoff = new Date();
+    cutoff.setFullYear(cutoff.getFullYear() - 18);
+    if (dob > cutoff) {
+      showMessage('Applicants must be at least 18 years old.', 'error');
+      const year = document.getElementById('dobYear');
+      if (year) year.focus();
+      return false;
+    }
+
+    return true;
+  }
+
   // --------------------------------------------------
   // POSITION CARD APPLY BUTTONS
   // --------------------------------------------------
@@ -111,31 +143,34 @@
     document.querySelectorAll('.advert-card-apply').forEach(button => {
       button.addEventListener('click', () => {
         const positionValue = button.dataset.position;
-        
+
         // Scroll to application form
         const applicationSection = document.getElementById('application');
         if (applicationSection) {
           applicationSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
-        // Wait for form to load, then pre-select position
-        const checkAndSelect = setInterval(() => {
-          const positionSelect = document.getElementById('positionId');
-          if (positionSelect) {
-            positionSelect.value = positionValue;
-            positionSelect.dispatchEvent(new Event('change', { bubbles: true }));
-            clearInterval(checkAndSelect);
-            
-            // Navigate to step 2 (Position)
-            setTimeout(() => {
-              currentStep = 2;
-              showStep(2);
-            }, 500);
-          }
-        }, 100);
+        // Pre-select the position without changing the user's current step,
+        // so step 1 is never skipped and mid-form progress is not lost.
+        const preselect = () => {
+          const select = document.getElementById('positionId');
+          if (!select) return false;
 
-        // Stop checking after 5 seconds
-        setTimeout(() => clearInterval(checkAndSelect), 5000);
+          select.value = positionValue;
+          if (select.value !== positionValue) {
+            console.warn('USFC: no position option matches', positionValue);
+          }
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          return true;
+        };
+
+        if (preselect()) return;
+
+        // Form may still be loading
+        const timer = setInterval(() => {
+          if (preselect()) clearInterval(timer);
+        }, 100);
+        setTimeout(() => clearInterval(timer), 5000);
       });
     });
   }
@@ -165,7 +200,9 @@
       bindNavigation(form);
       bindRepeaters();
       bindPositionRules(form);
-      showStep(1);
+
+      // Do not scroll on first load, otherwise the page jumps to the form.
+      showStep(1, { scroll: false });
 
       checkBackend();
 
@@ -256,7 +293,15 @@
       event.preventDefault();
 
       if (submitting) return;
-      if (!validateStep(6)) return;
+
+      // Enter pressed on an earlier step behaves like "Continue".
+      if (currentStep < totalSteps) {
+        document.getElementById('nextStep').click();
+        return;
+      }
+
+      // Re-validate every step so nothing can be skipped.
+      if (!validateAllSteps(form)) return;
 
       const button = document.getElementById('submitApplication');
       const originalLabel = button.textContent;
@@ -301,7 +346,7 @@
     });
   }
 
-  function showStep(step) {
+  function showStep(step, { scroll = true } = {}) {
     currentStep = step;
 
     document.querySelectorAll('.form-step').forEach(section => {
@@ -329,7 +374,25 @@
     message.textContent = '';
     message.className = 'form-message';
 
-    root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (scroll) {
+      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  // Validates steps 1..6 in order. Each step is shown before it is checked,
+  // because reportValidity() cannot display a bubble on a hidden field.
+  function validateAllSteps(form) {
+    for (let step = 1; step <= totalSteps; step++) {
+      showStep(step, { scroll: false });
+
+      if (!validateStep(step)) {
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return false;
+      }
+    }
+
+    buildReview(form);
+    return true;
   }
 
   function showServerErrors(fieldErrors) {
@@ -337,7 +400,8 @@
     let first = null;
 
     Object.entries(fieldErrors).forEach(([key, message]) => {
-      const mapped = ERROR_FIELDS[key];
+      // Exact match first, then prefix (e.g. "qualifications.0.institution")
+      const mapped = ERROR_FIELDS[key] || ERROR_FIELDS[key.split('.')[0]];
 
       if (mapped && !first) first = mapped;
 
@@ -400,6 +464,10 @@
         field.focus();
         return false;
       }
+    }
+
+    if (step === 1 && !validateDateOfBirth()) {
+      return false;
     }
 
     if (step === 3) {

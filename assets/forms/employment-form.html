@@ -35,7 +35,7 @@
           </select>
         </label>
         
-        <!-- UPDATED: Date of birth dropdowns for easier year selection -->
+        <!-- Date of birth dropdowns -->
         <label class="full-width">Date of birth *
           <div class="dob-grid">
             <select name="dobDay" id="dobDay" required aria-label="Day of birth">
@@ -60,11 +60,9 @@
               <option value="">Year</option>
             </select>
           </div>
-          <!-- Hidden input retains the exact name your backend expects -->
           <input type="hidden" name="dateOfBirth" id="dateOfBirthHidden">
           <small class="dob-hint">Please select your day, month, and year of birth.</small>
         </label>
-        <!-- END UPDATED DATE OF BIRTH -->
 
         <label>Nationality *
           <input name="nationality" required>
@@ -163,7 +161,6 @@
         </label>
       </div>
 
-      <!-- Shown only for positions that require a driving permit -->
       <div id="drivingPermitGroup" class="form-grid" style="display:none">
         <label>Driving permit (front) *
           <input type="file" name="drivingPermitFront" accept=".pdf,.jpg,.jpeg,.png" disabled>
@@ -248,47 +245,4 @@
       </button>
     </div>
   </div>
-
-  <!-- Script to populate DOB dropdowns and sync with hidden input -->
-  <script>
-    (function() {
-      const daySelect = document.getElementById('dobDay');
-      const monthSelect = document.getElementById('dobMonth');
-      const yearSelect = document.getElementById('dobYear');
-      const hiddenInput = document.getElementById('dateOfBirthHidden');
-
-      // Populate days 1-31
-      for (let i = 1; i <= 31; i++) {
-        const opt = document.createElement('option');
-        opt.value = String(i).padStart(2, '0');
-        opt.textContent = i;
-        daySelect.appendChild(opt);
-      }
-
-      // Populate years (1950 to current year - 18, assuming 18+ for employment)
-      const currentYear = new Date().getFullYear();
-      for (let i = currentYear - 18; i >= 1950; i--) {
-        const opt = document.createElement('option');
-        opt.value = String(i);
-        opt.textContent = i;
-        yearSelect.appendChild(opt);
-      }
-
-      // Sync visible selects to the hidden input in YYYY-MM-DD format
-      function updateHiddenDate() {
-        const d = daySelect.value;
-        const m = monthSelect.value;
-        const y = yearSelect.value;
-        if (d && m && y) {
-          hiddenInput.value = y + '-' + m + '-' + d;
-        } else {
-          hiddenInput.value = '';
-        }
-      }
-
-      daySelect.addEventListener('change', updateHiddenDate);
-      monthSelect.addEventListener('change', updateHiddenDate);
-      yearSelect.addEventListener('change', updateHiddenDate);
-    })();
-  </script>
 </form>

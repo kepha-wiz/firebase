@@ -3,34 +3,38 @@
   'use strict';
 
   const API_URL =
-    'https://script.google.com/macros/s/AKfycby06esrmx4p5yIDSK3_L9kMazdCuQmN_AoFXCV6AdGQ7CcLZ7x-Et_Dsm8R-dAv0azroA/exec';
+    'https://usfc-employment-api.kephacheps55.workers.dev/';
 
   async function postRequest(body) {
     const response = await fetch(API_URL, {
       method: 'POST',
-      redirect: 'follow',
       headers: {
         'Content-Type': 'text/plain;charset=utf-8'
       },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      cache: 'no-store'
     });
 
     if (!response.ok) {
-      throw new Error(`Server returned HTTP ${response.status}.`);
+      throw new Error(`Application server returned HTTP ${response.status}.`);
     }
 
-    return response.json();
+    const result = await response.json();
+
+    if (!result || typeof result !== 'object') {
+      throw new Error('Invalid response from application server.');
+    }
+
+    return result;
   }
 
   async function healthCheck() {
     try {
-      const result = await postRequest({
+      return await postRequest({
         action: 'health'
       });
-
-      return result;
     } catch (error) {
-      console.error('USFC connection test failed:', error);
+      console.error('USFC health check:', error);
 
       return {
         success: false,
@@ -51,8 +55,6 @@
       );
 
       error.code = result.code || 'SUBMISSION_FAILED';
-      error.fieldErrors = result.fieldErrors || {};
-
       throw error;
     }
 
@@ -63,4 +65,5 @@
     healthCheck,
     submitApplication
   };
+
 })();

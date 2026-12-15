@@ -287,6 +287,370 @@ img, svg { max-width: 100%; }
 .hero .primary-button:hover::after { transform: translateX(4px); }
 
 /* ==========================================================================
+   2027 RECRUITMENT ADVERT
+   ========================================================================== */
+
+.recruitment-advert {
+  padding: clamp(56px, 8vw, 88px) 0 clamp(64px, 9vw, 110px);
+  background:
+    radial-gradient(ellipse 80% 60% at 0% 0%, rgba(216, 173, 87, .06), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(31, 58, 95, .05), transparent 60%),
+    var(--background);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.advert-header {
+  text-align: center;
+  max-width: 860px;
+  margin: 0 auto clamp(48px, 7vw, 72px);
+}
+
+.advert-tagline {
+  display: inline-block;
+  margin: 0 0 18px;
+  padding: 6px 16px;
+  background: rgba(216, 173, 87, .12);
+  border: 1px solid rgba(216, 173, 87, .3);
+  border-radius: 999px;
+  color: var(--gold-deep);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.advert-org {
+  color: var(--navy);
+  font-family: var(--serif);
+  font-size: clamp(22px, 3.2vw, 28px);
+  font-weight: 600;
+  margin: 0 0 10px;
+  letter-spacing: -.005em;
+}
+
+.advert-address,
+.advert-email {
+  color: var(--muted);
+  font-size: 13.5px;
+  margin: 0 0 4px;
+}
+
+.advert-email {
+  margin-bottom: 28px;
+  color: var(--navy-light);
+  font-weight: 500;
+}
+
+.advert-title {
+  color: var(--navy-950);
+  font-family: var(--serif);
+  font-size: clamp(38px, 6.5vw, 60px);
+  font-weight: 700;
+  line-height: 1.08;
+  margin: 0 0 24px;
+  letter-spacing: -.012em;
+}
+
+.advert-title::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 3px;
+  background: var(--gold);
+  margin: 24px auto 0;
+  border-radius: 2px;
+}
+
+.advert-lede {
+  color: var(--text);
+  font-size: clamp(15px, 1.7vw, 16.5px);
+  line-height: 1.75;
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.advert-section-title {
+  text-align: center;
+  color: var(--navy);
+  font-family: var(--serif);
+  font-size: clamp(26px, 3.8vw, 34px);
+  font-weight: 600;
+  margin: 0 0 12px;
+  letter-spacing: -.005em;
+}
+
+.advert-section-title::after {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 2px;
+  background: var(--gold);
+  margin: 14px auto 0;
+}
+
+.advert-positions {
+  margin-bottom: clamp(56px, 8vw, 80px);
+}
+
+.advert-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin-top: 40px;
+}
+
+.advert-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 24px 26px;
+  position: relative;
+  transition: transform .3s var(--ease),
+              box-shadow .3s var(--ease),
+              border-color .3s var(--ease);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+.advert-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow);
+  border-color: var(--gold);
+}
+
+.advert-card-num {
+  display: block;
+  color: var(--gold-deep);
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  margin-bottom: 14px;
+}
+
+.advert-card-title {
+  color: var(--navy);
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  line-height: 1.25;
+  letter-spacing: -.005em;
+}
+
+.advert-card-report {
+  margin: 0 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--border);
+  color: var(--navy-light);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+.advert-card-desc {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 14px;
+  flex-grow: 1;
+}
+
+.advert-card-req {
+  margin: 0;
+  padding: 12px 14px;
+  background: #faf8f2;
+  border-left: 2px solid var(--gold);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.advert-card-req strong {
+  color: var(--navy);
+  font-weight: 700;
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.advert-deadline {
+  text-align: center;
+  background: linear-gradient(135deg, var(--gold-light) 0%, #fbf1d8 100%);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-lg);
+  padding: clamp(32px, 5vw, 48px) 24px;
+  margin-bottom: clamp(56px, 8vw, 80px);
+  position: relative;
+  overflow: hidden;
+}
+
+.advert-deadline::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 10% 50%, rgba(216, 173, 87, .15), transparent 40%),
+    radial-gradient(circle at 90% 50%, rgba(20, 38, 74, .06), transparent 40%);
+  pointer-events: none;
+}
+
+.advert-deadline > * { position: relative; }
+
+.advert-deadline-label {
+  color: var(--gold-deep);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+}
+
+.advert-deadline-date {
+  color: var(--navy-950);
+  font-family: var(--serif);
+  font-size: clamp(30px, 4.5vw, 44px);
+  font-weight: 700;
+  margin: 0 0 6px;
+  letter-spacing: -.005em;
+  line-height: 1.15;
+}
+
+.advert-deadline-time {
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.advert-instructions {
+  max-width: 820px;
+  margin: 0 auto clamp(48px, 7vw, 64px);
+}
+
+.advert-instructions-intro {
+  text-align: center;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 24px auto 28px;
+  max-width: 680px;
+}
+
+.advert-instructions-intro strong {
+  color: var(--navy);
+}
+
+.advert-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 24px;
+  counter-reset: step;
+  display: grid;
+  gap: 12px;
+}
+
+.advert-steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 16px 18px 16px 58px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.55;
+  transition: border-color .2s var(--ease),
+              transform .2s var(--ease),
+              box-shadow .2s var(--ease);
+}
+
+.advert-steps li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--navy);
+  letter-spacing: .05em;
+}
+
+.advert-steps li:hover {
+  border-left-color: var(--navy);
+  transform: translateX(2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.advert-note {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-style: italic;
+  margin: 0;
+  padding: 14px 18px;
+  background: #f3f5f9;
+  border-radius: 8px;
+}
+
+.advert-cta {
+  text-align: center;
+}
+
+.advert-apply-btn {
+  min-width: 260px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 0 34px;
+  border-radius: 8px;
+  background: var(--gold);
+  color: var(--navy-950);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 24px -10px rgba(216, 173, 87, .6);
+  transition: transform .25s var(--ease),
+              background-color .25s var(--ease),
+              box-shadow .25s var(--ease);
+}
+
+.advert-apply-btn::after {
+  content: "\2193";
+  font-size: 18px;
+  transition: transform .25s var(--ease);
+}
+
+.advert-apply-btn:hover {
+  background: #e6bf72;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -10px rgba(216, 173, 87, .75);
+}
+
+.advert-apply-btn:hover::after {
+  transform: translateY(4px);
+}
+
+.advert-cta-hint {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ==========================================================================
    APPLICATION SECTION
    ========================================================================== */
 
@@ -396,11 +760,32 @@ img, svg { max-width: 100%; }
    RESPONSIVE
    ========================================================================== */
 
+@media (max-width: 900px) {
+  .advert-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
 @media (max-width: 760px) {
   .container { width: calc(100% - 36px); }
   .header-inner { min-height: 76px; }
   .brand-mark { width: 46px; height: 46px; font-size: 18px; }
   .hero h1 { max-width: none; }
+}
+
+@media (max-width: 600px) {
+  .advert-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .advert-card { padding: 22px 20px; }
+  .advert-card-title { font-size: 19px; }
+  .advert-steps li {
+    padding-left: 50px;
+    font-size: 14px;
+  }
+  .advert-apply-btn {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 @media (max-width: 560px) {

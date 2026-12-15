@@ -1,4 +1,3 @@
-
 (() => {
   'use strict';
 
@@ -7,6 +6,84 @@
 
   let currentStep = 1;
   const totalSteps = 6;
+
+  // One token per page load: a retry after a network failure reuses it,
+  // so the server returns the original result instead of a duplicate.
+  let submitting = false;
+  const submissionToken = (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : `tok-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  // --------------------------------------------------
+  // CONFIGURATION
+  // --------------------------------------------------
+
+  // Positions that need a driving permit upload. Keep in step with
+  // requiresDrivingPermit in the server's POSITIONS configuration.
+  const DRIVING_PERMIT_POSITIONS = ['OFFICE_MESSENGER'];
+
+  // Client-side limits. The server enforces its own FILE_RULES too.
+  const FILE_LIMITS = {
+    maxFileBytes: 5 * 1024 * 1024,
+    maxTotalBytes: 15 * 1024 * 1024,
+    allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx']
+  };
+
+  // File input name -> server document type.
+  const UPLOAD_FIELDS = [
+    { input: 'cv', type: 'cv', multiple: false,
+      label: 'Curriculum Vitae' },
+    { input: 'coverLetter', type: 'application_letter', multiple: false,
+      label: 'Cover letter' },
+    { input: 'academicCertificates', type: 'academic_certificates',
+      multiple: true, label: 'Academic certificates' },
+    { input: 'academicTranscripts', type: 'academic_transcripts',
+      multiple: true, label: 'Academic transcripts' },
+    { input: 'identityDocument', type: 'national_id', multiple: false,
+      label: 'National ID / Passport' },
+    { input: 'otherDocuments', type: 'other_documents', multiple: true,
+      label: 'Other supporting documents' },
+    { input: 'drivingPermitFront', type: 'driving_permit_front',
+      multiple: false, label: 'Driving permit (front)' },
+    { input: 'drivingPermitBack', type: 'driving_permit_back',
+      multiple: false, label: 'Driving permit (back)' }
+  ];
+
+  // Server field-error key -> where the applicant should fix it.
+  const ERROR_FIELDS = {
+    'personal.firstName': { step: 1, input: 'firstName', label: 'First name' },
+    'personal.surname': { step: 1, input: 'surname', label: 'Surname' },
+    'personal.gender': { step: 1, input: 'gender', label: 'Gender' },
+    'personal.dateOfBirth': { step: 1, input: 'dateOfBirth', label: 'Date of birth' },
+    'personal.nationality': { step: 1, input: 'nationality', label: 'Nationality' },
+    'personal.primaryTelephone': { step: 1, input: 'primaryPhone', label: 'Primary telephone' },
+    'personal.emailAddress': { step: 1, input: 'email', label: 'Email address' },
+    'position.id': { step: 2, input: 'positionId', label: 'Position' },
+    'experienceRange': { step: 2, input: 'yearsExperience', label: 'Years of experience' },
+    'uploads.cv': { step: 5, input: 'cv', label: 'Curriculum Vitae' },
+    'uploads.application_letter': { step: 5, input: 'coverLetter', label: 'Cover letter' },
+    'uploads.academic_certificates': { step: 5, input: 'academicCertificates', label: 'Academic certificates' },
+    'uploads.academic_transcripts': { step: 5, input: 'academicTranscripts', label: 'Academic transcripts' },
+    'uploads.driving_permit_front': { step: 5, input: 'drivingPermitFront', label: 'Driving permit (front)' },
+    'uploads.driving_permit_back': { step: 5, input: 'drivingPermitBack', label: 'Driving permit (back)' },
+    'referees': { step: 5, input: 'referee1Name', label: 'Referees' },
+    'declaration.name': { step: 6, input: 'declarationName', label: 'Signature name' },
+    'declaration.confirmed': { step: 6, input: 'declaration', label: 'Declaration' }
+  };
+
+  [0, 1].forEach(index => {
+    const n = index + 1;
+    ERROR_FIELDS[`referees.${index}.name`] =
+      { step: 5, input: `referee${n}Name`, label: `Referee ${n} name` };
+    ERROR_FIELDS[`referees.${index}.telephone`] =
+      { step: 5, input: `referee${n}Phone`, label: `Referee ${n} telephone` };
+    ERROR_FIELDS[`referees.${index}.email`] =
+      { step: 5, input: `referee${n}Email`, label: `Referee ${n} email` };
+  });
+
+  // --------------------------------------------------
+  // INITIALISATION
+  // --------------------------------------------------
 
   async function initialise() {
     try {
@@ -26,6 +103,7 @@
 
       bindNavigation(form);
       bindRepeaters();
+      bindPositionRules(form);
       showStep(1);
 
       // Check backend independently of form loading.
@@ -58,13 +136,11 @@
 
     if (!window.USFC_API ||
         typeof window.USFC_API.healthCheck !== 'function') {
-      setBackendStatus(status, 'offline',
-        'API connector not loaded');
+      setBackendStatus(status, 'offline', 'API connector not loaded');
       return;
     }
 
-    setBackendStatus(status, 'checking',
-      'Checking application server...');
+    setBackendStatus(status, 'checking', 'Checking application server...');
 
     try {
       const result = await window.USFC_API.healthCheck();
@@ -73,8 +149,7 @@
         throw new Error(result?.message || 'Backend unavailable.');
       }
 
-      setBackendStatus(status, 'online',
-        'Application server connected');
+      setBackendStatus(status, 'online', 'Application server connected');
 
     } catch (error) {
       console.error('USFC backend connection:', error);
@@ -98,7 +173,7 @@
   }
 
   // --------------------------------------------------
-  // FORM NAVIGATION
+  // FORM NAVIGATION AND SUBMISSION
   // --------------------------------------------------
 
   function bindNavigation(form) {
@@ -127,15 +202,58 @@
         }
       });
 
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
       event.preventDefault();
 
+      if (submitting) return;
       if (!validateStep(6)) return;
 
+      const button = document.getElementById('submitApplication');
+      const originalLabel = button.textContent;
+
+      submitting = true;
+      button.disabled = true;
+      button.textContent = 'Submitting...';
       showMessage(
-        'The submission connector is not yet activated. No application has been submitted.',
-        'error'
+        'Submitting your application. Uploading documents can take a ' +
+        'minute. Please do not close this page.',
+        'info'
       );
+
+      try {
+        const payload = await buildPayload(form);
+        const result = await window.USFC_API.submitApplication(payload);
+
+        const reference = result.applicationNumber || '';
+
+        showMessage(
+          'Your application has been submitted successfully.' +
+          (reference ? ` Your application number is ${reference}.` : '') +
+          ' A confirmation email will be sent to you.',
+          'success'
+        );
+
+        // Leave `submitting` true so no further submits are possible.
+        button.hidden = true;
+        document.getElementById('previousStep').hidden = true;
+
+      } catch (error) {
+        console.error('USFC submission:', error);
+
+        button.disabled = false;
+        button.textContent = originalLabel;
+        submitting = false;
+
+        if (error.fieldErrors &&
+            Object.keys(error.fieldErrors).length) {
+          showServerErrors(error.fieldErrors);
+        } else {
+          showMessage(
+            error.message || 'Submission failed. Please try again.',
+            'error'
+          );
+        }
+      }
     });
   }
 
@@ -152,8 +270,7 @@
     const progress = document.getElementById('progressBar');
 
     if (progress) {
-      progress.style.width =
-        `${(step / totalSteps) * 100}%`;
+      progress.style.width = `${(step / totalSteps) * 100}%`;
     }
 
     document.querySelectorAll('.step-indicators span')
@@ -171,10 +288,64 @@
     message.textContent = '';
     message.className = 'form-message';
 
-    root.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
+    root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Shows the server's validation errors and moves the applicant to
+  // the step that contains the first problem.
+  function showServerErrors(fieldErrors) {
+    const lines = [];
+    let first = null;
+
+    Object.entries(fieldErrors).forEach(([key, message]) => {
+      const mapped = ERROR_FIELDS[key];
+
+      if (mapped && !first) first = mapped;
+
+      lines.push(`${mapped ? mapped.label : key}: ${message}`);
     });
+
+    if (first) {
+      showStep(first.step);
+
+      const field = document.querySelector(
+        `[name="${first.input}"]`
+      );
+      if (field && !field.disabled) field.focus();
+    }
+
+    showMessage(
+      'Please correct the following and submit again. ' +
+      lines.join(' | '),
+      'error'
+    );
+  }
+
+  // --------------------------------------------------
+  // POSITION RULES (driving permit)
+  // --------------------------------------------------
+
+  function bindPositionRules(form) {
+    const select = form.elements.positionId;
+    const group = document.getElementById('drivingPermitGroup');
+
+    if (!select || !group) return;
+
+    const apply = () => {
+      const needsPermit =
+        DRIVING_PERMIT_POSITIONS.includes(select.value);
+
+      group.style.display = needsPermit ? '' : 'none';
+
+      group.querySelectorAll('input[type="file"]').forEach(input => {
+        input.disabled = !needsPermit;
+        input.required = needsPermit;
+        if (!needsPermit) input.value = '';
+      });
+    };
+
+    select.addEventListener('change', apply);
+    apply();
   }
 
   // --------------------------------------------------
@@ -208,12 +379,76 @@
       );
 
       if (!rows.length) {
-        showMessage(
-          'Add at least one academic qualification.',
-          'error'
-        );
+        showMessage('Add at least one academic qualification.', 'error');
         return false;
       }
+    }
+
+    if (step === 5 && !validateFiles()) {
+      return false;
+    }
+
+    return true;
+  }
+
+  function fileExtension(name) {
+    return (String(name).split('.').pop() || '').toLowerCase();
+  }
+
+  function formatMegabytes(bytes) {
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  function validateFiles() {
+    let total = 0;
+
+    for (const spec of UPLOAD_FIELDS) {
+      const input = document.querySelector(`input[name="${spec.input}"]`);
+
+      if (!input || input.disabled) continue;
+
+      for (const file of input.files) {
+        if (!FILE_LIMITS.allowedExtensions.includes(
+              fileExtension(file.name))) {
+          showMessage(
+            `${spec.label}: "${file.name}" is not an allowed file type. ` +
+            'Use PDF, JPG, PNG, DOC or DOCX.',
+            'error'
+          );
+          input.focus();
+          return false;
+        }
+
+        if (file.size === 0) {
+          showMessage(
+            `${spec.label}: "${file.name}" is empty.`, 'error'
+          );
+          input.focus();
+          return false;
+        }
+
+        if (file.size > FILE_LIMITS.maxFileBytes) {
+          showMessage(
+            `${spec.label}: "${file.name}" is ${formatMegabytes(file.size)}. ` +
+            `The maximum is ${formatMegabytes(FILE_LIMITS.maxFileBytes)} per file.`,
+            'error'
+          );
+          input.focus();
+          return false;
+        }
+
+        total += file.size;
+      }
+    }
+
+    if (total > FILE_LIMITS.maxTotalBytes) {
+      showMessage(
+        `Your files total ${formatMegabytes(total)}. ` +
+        `The maximum for all files together is ` +
+        `${formatMegabytes(FILE_LIMITS.maxTotalBytes)}.`,
+        'error'
+      );
+      return false;
     }
 
     return true;
@@ -235,14 +470,10 @@
   }
 
   function addQualification() {
-    const container =
-      document.getElementById('qualificationRows');
+    const container = document.getElementById('qualificationRows');
 
     if (container.children.length >= 15) {
-      showMessage(
-        'Maximum of 15 qualifications allowed.',
-        'error'
-      );
+      showMessage('Maximum of 15 qualifications allowed.', 'error');
       return;
     }
 
@@ -302,14 +533,10 @@
   }
 
   function addExperience() {
-    const container =
-      document.getElementById('experienceRows');
+    const container = document.getElementById('experienceRows');
 
     if (container.children.length >= 10) {
-      showMessage(
-        'Maximum of 10 employment records allowed.',
-        'error'
-      );
+      showMessage('Maximum of 10 employment records allowed.', 'error');
       return;
     }
 
@@ -362,28 +589,183 @@
   function buildReview(form) {
     const data = new FormData(form);
 
-    const fields = [
-      ['First name', 'firstName'],
-      ['Surname', 'surname'],
-      ['Email', 'email'],
-      ['Telephone', 'primaryPhone'],
-      ['Nationality', 'nationality'],
-      ['Position', 'positionId']
+    const select = form.elements.positionId;
+    const positionLabel =
+      select && select.selectedOptions[0]
+        ? select.selectedOptions[0].text
+        : '';
+
+    const fullName = [
+      data.get('firstName'),
+      data.get('middleNames'),
+      data.get('surname')
+    ].filter(Boolean).join(' ');
+
+    const referees = [data.get('referee1Name'), data.get('referee2Name')]
+      .filter(Boolean).join('; ');
+
+    const qualificationCount = document.querySelectorAll(
+      '#qualificationRows .repeat-row').length;
+    const experienceCount = document.querySelectorAll(
+      '#experienceRows .repeat-row').length;
+
+    const documents = UPLOAD_FIELDS
+      .map(spec => {
+        const input = document.querySelector(
+          `input[name="${spec.input}"]`);
+
+        if (!input || input.disabled || !input.files.length) return '';
+
+        const names = [...input.files].map(f => f.name).join(', ');
+        return `${spec.label}: ${names}`;
+      })
+      .filter(Boolean)
+      .join(' | ');
+
+    const items = [
+      ['Full name', fullName],
+      ['Email', data.get('email')],
+      ['Telephone', data.get('primaryPhone')],
+      ['Nationality', data.get('nationality')],
+      ['Position', positionLabel],
+      ['Years of experience', data.get('yearsExperience')],
+      ['Qualifications', `${qualificationCount} entered`],
+      ['Work experience', `${experienceCount} entered`],
+      ['Referees', referees],
+      ['Documents', documents]
     ];
 
-    const html = fields.map(([label, name]) => {
-      const value = data.get(name) || 'Not provided';
+    const html = items.map(([label, value]) => `
+      <div class="review-item">
+        <span>${escapeHtml(label)}</span>
+        <strong>${escapeHtml(value || 'Not provided')}</strong>
+      </div>
+    `).join('');
 
-      return `
-        <div class="review-item">
-          <span>${escapeHtml(label)}</span>
-          <strong>${escapeHtml(value)}</strong>
-        </div>
-      `;
-    }).join('');
+    document.getElementById('applicationReview').innerHTML = html;
+  }
 
-    document.getElementById('applicationReview')
-      .innerHTML = html;
+  // --------------------------------------------------
+  // SUBMISSION PAYLOAD
+  // Matches submitEmploymentApplication() on the server.
+  // --------------------------------------------------
+
+  function fieldValue(form, name) {
+    const element = form.elements[name];
+    return element ? String(element.value || '').trim() : '';
+  }
+
+  // Reads every .repeat-row inside a container into an array of
+  // objects keyed by the input names (without the trailing []).
+  function collectRows(containerId) {
+    return [...document.querySelectorAll(`#${containerId} .repeat-row`)]
+      .map(row => {
+        const item = {};
+
+        row.querySelectorAll('input, select, textarea').forEach(field => {
+          if (!field.name) return;
+          item[field.name.replace(/\[\]$/, '')] = field.value.trim();
+        });
+
+        return item;
+      });
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const base64 = result.slice(result.indexOf(',') + 1);
+
+        resolve({
+          name: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          bytesBase64: base64
+        });
+      };
+
+      reader.onerror = () =>
+        reject(new Error(`Could not read the file "${file.name}".`));
+
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function collectUploads() {
+    const uploads = {};
+
+    for (const spec of UPLOAD_FIELDS) {
+      const input = document.querySelector(`input[name="${spec.input}"]`);
+
+      if (!input || input.disabled || !input.files.length) continue;
+
+      const files = await Promise.all(
+        [...input.files].map(readFileAsBase64)
+      );
+
+      uploads[spec.type] = spec.multiple ? files : files[0];
+    }
+
+    return uploads;
+  }
+
+  async function buildPayload(form) {
+    const select = form.elements.positionId;
+    const positionTitle =
+      select && select.selectedOptions[0]
+        ? select.selectedOptions[0].text
+        : '';
+
+    const years = Number(fieldValue(form, 'yearsExperience'));
+
+    const referees = [1, 2].map(n => ({
+      name: fieldValue(form, `referee${n}Name`),
+      relationship: fieldValue(form, `referee${n}Relationship`),
+      telephone: fieldValue(form, `referee${n}Phone`),
+      email: fieldValue(form, `referee${n}Email`)
+    }));
+
+    return {
+      submissionToken,
+
+      personal: {
+        firstName: fieldValue(form, 'firstName'),
+        surname: fieldValue(form, 'surname'),
+        middleOtherNames: fieldValue(form, 'middleNames'),
+        gender: fieldValue(form, 'gender'),
+        dateOfBirth: fieldValue(form, 'dateOfBirth'),
+        nationality: fieldValue(form, 'nationality'),
+        residentialAddress: fieldValue(form, 'address'),
+        primaryTelephone: fieldValue(form, 'primaryPhone'),
+        alternativeTelephone: fieldValue(form, 'alternativePhone'),
+        emailAddress: fieldValue(form, 'email')
+      },
+
+      position: {
+        id: fieldValue(form, 'positionId'),
+        title: positionTitle
+      },
+
+      experienceRange: `${years} year${years === 1 ? '' : 's'}`,
+
+      // Collected on the form; stored only once the server maps them.
+      motivation: fieldValue(form, 'motivation'),
+      skills: fieldValue(form, 'skills'),
+
+      qualifications: collectRows('qualificationRows'),
+      workExperience: collectRows('experienceRows'),
+      referees,
+
+      uploads: await collectUploads(),
+
+      declaration: {
+        name: fieldValue(form, 'declarationName'),
+        confirmed: Boolean(form.elements.declaration &&
+                           form.elements.declaration.checked)
+      }
+    };
   }
 
   // --------------------------------------------------
